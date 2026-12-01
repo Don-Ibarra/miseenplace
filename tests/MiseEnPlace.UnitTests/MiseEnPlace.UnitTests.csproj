@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <CollectCoverage>true</CollectCoverage>
+    <Include>[MiseEnPlace.Domain]*</Include>
+    <Threshold>90</Threshold>
+    <ThresholdType>line</ThresholdType>
+    <CoverletOutputFormat>cobertura</CoverletOutputFormat>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MiseEnPlace.Domain\MiseEnPlace.Domain.csproj" />
+    <ProjectReference Include="..\..\src\MiseEnPlace.Application\MiseEnPlace.Application.csproj" />
+    <ProjectReference Include="..\..\src\MiseEnPlace.Presentation\MiseEnPlace.Presentation.csproj" />  <!-- solo para ProblemDetailsMappingTests y ArchitectureRulesTests -->
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="coverlet.msbuild" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

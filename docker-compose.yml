@@ -1,0 +1,44 @@
+name: miseenplace
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: miseenplace
+      POSTGRES_USER: miseenplace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-miseenplace_local_only}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U miseenplace -d miseenplace"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [backend]
+    # Sin "ports": PostgreSQL no se expone al host.
+
+  api:
+    build:
+      context: .
+      dockerfile: src/MiseEnPlace.Presentation/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Demo
+      ConnectionStrings__MiseEnPlace: "Host=postgres;Port=5432;Database=miseenplace;Username=miseenplace;Password=${POSTGRES_PASSWORD:-miseenplace_local_only}"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-}
+    ports:
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    networks: [backend]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:

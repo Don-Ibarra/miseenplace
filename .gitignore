@@ -1,0 +1,33 @@
+# Compilación
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+
+# Tests y cobertura
+TestResults/
+*.trx
+coverage*.xml
+coverage*.json
+coverage*.info
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+
+# Secretos y entorno local
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

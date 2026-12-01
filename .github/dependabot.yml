@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "MediatR"
+        versions: [">= 13.0.0"]
+      - dependency-name: "FluentAssertions"
+        versions: [">= 8.0.0"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }

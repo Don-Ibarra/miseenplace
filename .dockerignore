@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/*.user
+**/.vs/
+**/.vscode/
+**/.idea/
+.git/
+.github/
+docs/
+tests/
+.env
+.env.*
+!.env.example
+**/Dockerfile
+docker-compose*.yml
+README.md
