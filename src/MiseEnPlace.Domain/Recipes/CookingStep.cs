@@ -5,6 +5,13 @@ namespace MiseEnPlace.Domain.Recipes;
 
 public sealed partial class CookingStep : Entity
 {
+    // Para EF Core: materializa desde la base sin pasar por las validaciones de la definición.
+    private CookingStep()
+    {
+        Code = string.Empty;
+        Name = string.Empty;
+    }
+
     internal CookingStep(Guid recipeId, CookingStepDefinition definition)
     {
         RecipeId = recipeId;

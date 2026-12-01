@@ -76,5 +76,5 @@ Desde la v13 (julio de 2025) MediatR se distribuye bajo **licencia dual RPL-1.5 
 ## Verificación de cumplimiento
 
 - `MiseEnPlace.Domain.csproj` no contiene `<PackageReference>` ni `<FrameworkReference>`.
-- `MiseEnPlace.Application.csproj` referencia solamente `MediatR`, `FluentValidation`, `FluentValidation.DependencyInjectionExtensions` y `Microsoft.Extensions.Logging.Abstractions`.
+- `MiseEnPlace.Application.csproj` referencia solamente `MediatR`, `FluentValidation`, `FluentValidation.DependencyInjectionExtensions`, `Microsoft.Extensions.Logging.Abstractions` y `Microsoft.Extensions.Options.ConfigurationExtensions` (para `Configure<KitchenPassOptions>(IConfigurationSection)`).
 - El test `ArchitectureRulesTests` (UnitTests) inspecciona por reflexión que ningún tipo de `MiseEnPlace.Domain` referencie ensamblados `Microsoft.EntityFrameworkCore*` ni `Microsoft.AspNetCore*`, y que `MiseEnPlace.Application` no referencie `Microsoft.EntityFrameworkCore*` ni `Microsoft.AspNetCore.SignalR*`.

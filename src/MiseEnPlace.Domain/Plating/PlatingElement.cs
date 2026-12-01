@@ -4,6 +4,12 @@ namespace MiseEnPlace.Domain.Plating;
 
 public sealed class PlatingElement : Entity
 {
+    // Para EF Core: materializa desde la base sin pasar por las validaciones de la definición.
+    private PlatingElement()
+    {
+        Label = string.Empty;
+    }
+
     internal PlatingElement(Guid blueprintId, PlatingElementDefinition definition, int sortOrder)
     {
         ArgumentNullException.ThrowIfNull(definition);

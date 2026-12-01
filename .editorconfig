@@ -46,3 +46,7 @@ dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_diagnostic.CA1707.severity = none
 # xUnit necesita clases de test públicas.
 dotnet_diagnostic.CA1515.severity = none
+
+[src/MiseEnPlace.Infrastructure/Persistence/Migrations/**.cs]
+# Migraciones generadas por dotnet ef: no se editan a mano, los analizadores no aplican.
+generated_code = true

@@ -7,6 +7,11 @@ public sealed class PlatingBlueprint : Entity
 {
     private readonly List<PlatingElement> _elements = [];
 
+    // Para EF Core: materializa desde la base sin pasar por las validaciones del plano.
+    private PlatingBlueprint()
+    {
+    }
+
     internal PlatingBlueprint(Guid recipeId, PlateShape plateShape, int plateDiameterMm, string? notes,
         IReadOnlyList<PlatingElementDefinition> elements, DateTimeOffset nowUtc)
     {

@@ -6,6 +6,14 @@ namespace MiseEnPlace.Domain.Sessions;
 /// <summary>Copia congelada de un <see cref="StepSchedule"/> más su avance real durante el servicio.</summary>
 public sealed class ScheduledStep : Entity
 {
+    // Para EF Core: materializa desde la base sin un StepSchedule de origen.
+    private ScheduledStep()
+    {
+        Code = string.Empty;
+        Name = string.Empty;
+        PredecessorStepIds = [];
+    }
+
     internal ScheduledStep(Guid sessionId, StepSchedule schedule)
     {
         SessionId = sessionId;
