@@ -2,7 +2,7 @@
   <ItemGroup>
     <!-- Application -->
     <PackageVersion Include="MediatR" Version="12.5.0" />                       <!-- última Apache-2.0; NO subir a >= 13 (ADR-001) -->
-    <PackageVersion Include="FluentValidation" Version="12.0.0" />
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
     <!-- Infrastructure -->
