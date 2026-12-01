@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiseEnPlace · Visor</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="lib/signalr/signalr.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>MiseEnPlace</h1>
+    <form id="login-form" class="login" autocomplete="off">
+      <label for="chef-handle">Chef</label>
+      <input id="chef-handle" name="chefHandle" value="demo" required pattern="[a-z0-9-]{3,32}"
+             title="Entre 3 y 32 caracteres: minúsculas, dígitos o guiones.">
+      <button type="submit">Entrar</button>
+      <span id="login-status" class="muted" aria-live="polite"></span>
+    </form>
+  </header>
+
+  <div id="problem" class="problem" role="alert" hidden>
+    <strong id="problem-title"></strong>
+    <span id="problem-detail"></span>
+    <button type="button" id="problem-close" class="link">Cerrar</button>
+  </div>
+
+  <main id="app" hidden>
+    <aside class="panel recipes">
+      <div class="panel-head">
+        <h2>Recetas</h2>
+        <button type="button" id="reload-recipes" class="link">Recargar</button>
+      </div>
+      <ul id="recipe-list" class="recipe-list"></ul>
+      <p id="recipe-empty" class="muted" hidden>El chef no tiene recetas.</p>
+    </aside>
+
+    <section class="content">
+      <section class="panel" id="recipe-detail" hidden>
+        <div class="panel-head">
+          <h2 id="recipe-name"></h2>
+          <span id="recipe-meta" class="muted"></span>
+        </div>
+        <p id="recipe-description" class="muted"></p>
+        <nav class="tabs" role="tablist">
+          <button type="button" role="tab" class="tab" data-view="steps" aria-selected="true">Pasos</button>
+          <button type="button" role="tab" class="tab" data-view="plating" aria-selected="false">Plano de emplatado</button>
+          <button type="button" role="tab" class="tab" data-view="schedule" aria-selected="false">Plan ALAP</button>
+          <button type="button" role="tab" class="tab" data-view="pass" aria-selected="false">Modo Pase</button>
+        </nav>
+
+        <div class="view" data-view="steps">
+          <table class="grid">
+            <thead>
+              <tr><th>Código</th><th>Paso</th><th>Estación</th><th>Duración</th><th>Ventana</th><th>Depende de</th></tr>
+            </thead>
+            <tbody id="steps-body"></tbody>
+          </table>
+        </div>
+
+        <div class="view" data-view="plating" hidden>
+          <p id="plating-empty" class="muted" hidden>La receta no tiene plano de emplatado.</p>
+          <div class="plating">
+            <svg id="plating-svg" class="plating-svg" viewBox="-200 -200 400 400" role="img"
+                 aria-label="Plano de emplatado"></svg>
+            <div>
+              <p id="plating-info" class="muted"></p>
+              <ul id="plating-legend" class="legend"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="view" data-view="schedule" hidden>
+          <form id="schedule-form" class="inline-form">
+            <label for="target-time">Despacho</label>
+            <input type="datetime-local" id="target-time" required step="60">
+            <button type="submit">Planificar</button>
+          </form>
+          <p id="schedule-summary" class="muted"></p>
+          <svg id="gantt-svg" class="gantt-svg" role="img" aria-label="Diagrama de Gantt del plan"></svg>
+          <ul id="violations" class="violations"></ul>
+        </div>
+
+        <div class="view" data-view="pass" hidden>
+          <div class="inline-form">
+            <button type="button" id="create-session">Crear sesión</button>
+            <button type="button" id="start-session" disabled>Iniciar</button>
+            <label for="station">Estación</label>
+            <select id="station">
+              <option value="Hot">Hot</option>
+              <option value="Cold">Cold</option>
+              <option value="Sauce">Sauce</option>
+              <option value="Pastry">Pastry</option>
+              <option value="Pass" selected>Pass</option>
+            </select>
+            <button type="button" id="join-session" disabled>Conectar</button>
+            <span id="session-status" class="muted" aria-live="polite"></span>
+          </div>
+          <p class="muted">El despacho de la sesión es el horario elegido en «Plan ALAP».</p>
+          <div class="pass">
+            <table class="grid">
+              <thead>
+                <tr><th>Código</th><th>Paso</th><th>Estación</th><th>Inicio planificado</th><th>Estado</th><th>Acciones</th></tr>
+              </thead>
+              <tbody id="session-steps"></tbody>
+            </table>
+            <section>
+              <div class="panel-head">
+                <h3>Eventos</h3>
+                <button type="button" id="clear-log" class="link">Limpiar</button>
+              </div>
+              <ol id="event-log" class="event-log" aria-live="polite"></ol>
+            </section>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
