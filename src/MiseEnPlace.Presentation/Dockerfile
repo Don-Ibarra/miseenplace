@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY global.json Directory.Build.props Directory.Packages.props MiseEnPlace.sln ./
+COPY global.json Directory.Build.props Directory.Packages.props MiseEnPlace.sln .editorconfig ./
 COPY src/MiseEnPlace.Domain/MiseEnPlace.Domain.csproj                 src/MiseEnPlace.Domain/
 COPY src/MiseEnPlace.Domain/packages.lock.json                        src/MiseEnPlace.Domain/
 COPY src/MiseEnPlace.Application/MiseEnPlace.Application.csproj       src/MiseEnPlace.Application/

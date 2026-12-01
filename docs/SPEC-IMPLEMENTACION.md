@@ -175,7 +175,7 @@ MiseEnPlace/
 │   │       │   └── DispatchKitchenAlerts/
 │   │       └── Queries/
 │   │           ├── GetKitchenSession/
-│   │           └── CanAccessKitchenSession/
+│   │           └── GetKitchenSessionSnapshot/
 │   ├── MiseEnPlace.Infrastructure/
 │   │   ├── MiseEnPlace.Infrastructure.csproj
 │   │   ├── DependencyInjection.cs
@@ -1022,7 +1022,7 @@ La hora se obtiene siempre de `TimeProvider` (BCL, registrado como `TimeProvider
 | `GetRecipeScheduleQuery` | `RecipeId`, `TargetServeTimeUtc` | `ScheduleDto` (incluye violaciones: **no** lanza por infeasibilidad) | Target con offset | 404, 422 `empty-recipe-graph` |
 | `GetPlatingBlueprintQuery` | `RecipeId` | `PlatingBlueprintDto` | | 404 (receta o blueprint inexistente) |
 | `GetKitchenSessionQuery` | `SessionId` | `KitchenSessionDto` | | 404 |
-| `CanAccessKitchenSessionQuery` | `SessionId`, `ChefId` | `bool` | | — (usado por el hub; el `ChefId` viene de `Context.User`) |
+| `GetKitchenSessionSnapshotQuery` | `SessionId`, `ChefId` | `KitchenSessionDto?` (`null` si no existe o es de otro chef) | | — (usado por el hub; el `ChefId` viene de `Context.User` porque en una invocación del hub no hay request HTTP y `ICurrentUser` no aplica) |
 
 ### 5.5 DTOs (respuesta, JSON camelCase)
 
@@ -1262,7 +1262,7 @@ Ruta: `/hubs/kitchen-pass`. Atributo `[Authorize]`. Clase `KitchenPassHub(ISende
 
 | Método | Parámetros | Retorno | Comportamiento |
 |---|---|---|---|
-| `JoinSession` | `Guid sessionId`, `KitchenStation station` | `KitchenSessionDto` | `CanAccessKitchenSessionQuery(sessionId, Context.User.GetChefId())`; si es `false` → `throw new HubException("resource-not-found")`. Agrega la conexión a `Session(sessionId)` y a `Station(sessionId, station)`. Devuelve el snapshot (`GetKitchenSessionQuery`). |
+| `JoinSession` | `Guid sessionId`, `KitchenStation station` | `KitchenSessionDto` | `GetKitchenSessionSnapshotQuery(sessionId, Context.User.GetChefId())`; si es `null` → `throw new HubException("resource-not-found")`. Agrega la conexión a `Session(sessionId)` y a `Station(sessionId, station)`. Devuelve ese snapshot. |
 | `LeaveSession` | `Guid sessionId` | `void` | Quita la conexión de `Session(sessionId)` y de los 5 grupos de estación (idempotente). |
 
 **Eventos servidor → cliente** (método de `IKitchenPassClient` = nombre del evento JS)
