@@ -4,8 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using MiseEnPlace.Application.Common.Exceptions;
 using MiseEnPlace.Application.Sessions.Dtos;
 using MiseEnPlace.Application.Sessions.Events;
-using MiseEnPlace.Application.Sessions.Queries.CanAccessKitchenSession;
-using MiseEnPlace.Application.Sessions.Queries.GetKitchenSession;
+using MiseEnPlace.Application.Sessions.Queries.GetKitchenSessionSnapshot;
 using MiseEnPlace.Domain.Common;
 using MiseEnPlace.Infrastructure.RealTime;
 using MiseEnPlace.Presentation.Auth;
@@ -27,20 +26,16 @@ public sealed class KitchenPassHub(ISender sender) : Hub<IKitchenPassClient>
         }
 
         // Misma respuesta para "no existe" y "es de otro chef" (anti-BOLA).
-        var chefId = Context.User.GetChefId();
-        var canAccess = await sender.Send(new CanAccessKitchenSessionQuery(sessionId, chefId),
-            Context.ConnectionAborted);
-        if (!canAccess)
-        {
-            throw new HubException(NotFoundException.Code);
-        }
+        var snapshot = await sender.Send(new GetKitchenSessionSnapshotQuery(sessionId, Context.User.GetChefId()),
+                Context.ConnectionAborted)
+            ?? throw new HubException(NotFoundException.Code);
 
         await Groups.AddToGroupAsync(Context.ConnectionId, KitchenPassGroups.Session(sessionId),
             Context.ConnectionAborted);
         await Groups.AddToGroupAsync(Context.ConnectionId, KitchenPassGroups.Station(sessionId, station),
             Context.ConnectionAborted);
 
-        return await sender.Send(new GetKitchenSessionQuery(sessionId), Context.ConnectionAborted);
+        return snapshot;
     }
 
     /// <summary>Quita la conexión de la sesión y de todas sus estaciones. Idempotente.</summary>
