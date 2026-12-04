@@ -3,116 +3,285 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MiseEnPlace · Visor</title>
+  <meta name="color-scheme" content="light">
+  <title>MiseEnPlace Studio · Visor</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
   <script src="lib/signalr/signalr.min.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
   <header class="topbar">
-    <h1>MiseEnPlace</h1>
-    <form id="login-form" class="login" autocomplete="off">
-      <label for="chef-handle">Chef</label>
-      <input id="chef-handle" name="chefHandle" value="demo" required pattern="[a-z0-9-]{3,32}"
-             title="Entre 3 y 32 caracteres: minúsculas, dígitos o guiones.">
-      <button type="submit">Entrar</button>
-      <span id="login-status" class="muted" aria-live="polite"></span>
-    </form>
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="13" class="brand-ring"></circle>
+        <circle cx="16" cy="16" r="8" class="brand-well"></circle>
+        <circle cx="12" cy="14" r="3" class="brand-dot-a"></circle>
+        <circle cx="19.5" cy="17.5" r="2" class="brand-dot-b"></circle>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">MiseEnPlace</span>
+        <span class="brand-sub">Culinary CAD Studio</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="live-pill" class="live-pill" data-state="offline" aria-live="polite">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="live-text">Sin conexión</span>
+      </span>
+      <div id="chef-chip" class="chef-chip" hidden>
+        <span class="chef-avatar" aria-hidden="true">CH</span>
+        <span>Chef <strong id="chef-name"></strong></span>
+        <button type="button" id="logout" class="btn btn-ghost-dark btn-sm">Salir</button>
+      </div>
+    </div>
   </header>
 
-  <div id="problem" class="problem" role="alert" hidden>
-    <strong id="problem-title"></strong>
-    <span id="problem-detail"></span>
-    <button type="button" id="problem-close" class="link">Cerrar</button>
+  <div id="problem" class="toast toast-error" role="alert" hidden>
+    <div class="toast-body">
+      <strong id="problem-title"></strong>
+      <span id="problem-detail"></span>
+    </div>
+    <button type="button" id="problem-close" class="btn btn-ghost btn-sm" aria-label="Cerrar aviso">Cerrar</button>
   </div>
 
-  <main id="app" hidden>
-    <aside class="panel recipes">
-      <div class="panel-head">
+  <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome-card">
+      <p class="eyebrow">Brigada digital · Planificación inversa · Modo Pase</p>
+      <h1 id="welcome-title">Del plano del plato al pase, en tiempo real.</h1>
+      <p class="lead">Diseñá el emplatado en milímetros, calculá el plan ALAP hacia atrás desde el despacho
+        y orquestá la brigada por estación con eventos en vivo.</p>
+      <button type="button" id="demo-login" class="btn btn-primary btn-xl">Entrar como Chef Demo</button>
+      <form id="login-form" class="alt-login" autocomplete="off">
+        <label for="chef-handle">O entrá con otro chef</label>
+        <div class="input-row">
+          <input id="chef-handle" name="chefHandle" value="demo" required pattern="[a-z0-9\-]{3,32}"
+                 title="Entre 3 y 32 caracteres: minúsculas, dígitos o guiones.">
+          <button type="submit" class="btn btn-secondary">Entrar</button>
+        </div>
+      </form>
+      <ul class="welcome-features">
+        <li><span class="feature-k">01</span> Pasos y dependencias por estación</li>
+        <li><span class="feature-k">02</span> Plano CAD del plato con tolerancias</li>
+        <li><span class="feature-k">03</span> Gantt ALAP con ruta crítica</li>
+        <li><span class="feature-k">04</span> Modo Pase sincronizado por SignalR</li>
+      </ul>
+    </div>
+  </section>
+
+  <main id="main" class="app" hidden>
+    <aside class="sidebar" aria-label="Recetas">
+      <div class="sidebar-head">
         <h2>Recetas</h2>
-        <button type="button" id="reload-recipes" class="link">Recargar</button>
+        <button type="button" id="reload-recipes" class="btn btn-ghost btn-sm">Recargar</button>
       </div>
       <ul id="recipe-list" class="recipe-list"></ul>
-      <p id="recipe-empty" class="muted" hidden>El chef no tiene recetas.</p>
+      <p id="recipe-empty" class="empty-note" hidden>Este chef no tiene recetas. Probá con el chef <strong>demo</strong>.</p>
     </aside>
 
-    <section class="content">
-      <section class="panel" id="recipe-detail" hidden>
-        <div class="panel-head">
-          <h2 id="recipe-name"></h2>
-          <span id="recipe-meta" class="muted"></span>
-        </div>
-        <p id="recipe-description" class="muted"></p>
-        <nav class="tabs" role="tablist">
-          <button type="button" role="tab" class="tab" data-view="steps" aria-selected="true">Pasos</button>
-          <button type="button" role="tab" class="tab" data-view="plating" aria-selected="false">Plano de emplatado</button>
-          <button type="button" role="tab" class="tab" data-view="schedule" aria-selected="false">Plan ALAP</button>
-          <button type="button" role="tab" class="tab" data-view="pass" aria-selected="false">Modo Pase</button>
+    <section class="workspace">
+      <div id="recipe-loading" class="empty-state">Cargando receta…</div>
+
+      <section id="recipe-detail" class="recipe" hidden>
+        <header class="recipe-head">
+          <div>
+            <p class="eyebrow">Receta</p>
+            <h2 id="recipe-name"></h2>
+            <p id="recipe-description" class="muted"></p>
+          </div>
+        </header>
+
+        <nav class="tabs" role="tablist" aria-label="Vistas de la receta">
+          <button type="button" role="tab" class="tab" id="tab-steps" data-view="steps" aria-controls="view-steps" aria-selected="true">Pasos</button>
+          <button type="button" role="tab" class="tab" id="tab-plating" data-view="plating" aria-controls="view-plating" aria-selected="false" tabindex="-1">Plano de emplatado</button>
+          <button type="button" role="tab" class="tab" id="tab-schedule" data-view="schedule" aria-controls="view-schedule" aria-selected="false" tabindex="-1">Plan ALAP</button>
+          <button type="button" role="tab" class="tab" id="tab-pass" data-view="pass" aria-controls="view-pass" aria-selected="false" tabindex="-1">Modo Pase</button>
         </nav>
 
-        <div class="view" data-view="steps">
-          <table class="grid">
-            <thead>
-              <tr><th>Código</th><th>Paso</th><th>Estación</th><th>Duración</th><th>Ventana</th><th>Depende de</th></tr>
-            </thead>
-            <tbody id="steps-body"></tbody>
-          </table>
+        <!-- Pasos -->
+        <div class="view" id="view-steps" role="tabpanel" aria-labelledby="tab-steps" data-view="steps">
+          <dl class="kpis">
+            <div class="kpi"><dt>Pasos</dt><dd id="kpi-steps">—</dd></div>
+            <div class="kpi"><dt>Estaciones</dt><dd id="kpi-stations">—</dd><dd id="kpi-station-badges" class="kpi-badges"></dd></div>
+            <div class="kpi kpi-accent"><dt>Ruta crítica</dt><dd id="kpi-critical">—</dd><dd id="kpi-critical-path" class="kpi-sub"></dd></div>
+            <div class="kpi"><dt>Porciones</dt><dd id="kpi-servings">—</dd></div>
+          </dl>
+          <ol id="step-list" class="step-list"></ol>
         </div>
 
-        <div class="view" data-view="plating" hidden>
-          <p id="plating-empty" class="muted" hidden>La receta no tiene plano de emplatado.</p>
-          <div class="plating">
-            <svg id="plating-svg" class="plating-svg" viewBox="-200 -200 400 400" role="img"
-                 aria-label="Plano de emplatado"></svg>
-            <div>
-              <p id="plating-info" class="muted"></p>
-              <ul id="plating-legend" class="legend"></ul>
+        <!-- Plano de emplatado -->
+        <div class="view" id="view-plating" role="tabpanel" aria-labelledby="tab-plating" data-view="plating" hidden>
+          <div id="plating-empty" class="empty-state" hidden>La receta todavía no tiene plano de emplatado.</div>
+          <div id="plating-content" class="plating">
+            <div class="cad">
+              <div class="cad-toolbar">
+                <span id="plating-info" class="cad-info"></span>
+                <div class="cad-toggles">
+                  <label class="switch"><input type="checkbox" id="toggle-axes" checked><span>Ejes</span></label>
+                  <label class="switch"><input type="checkbox" id="toggle-halos" checked><span>Tolerancias</span></label>
+                </div>
+              </div>
+              <svg id="plating-svg" class="plating-svg" viewBox="-170 -170 340 340" role="group"
+                   aria-label="Plano de emplatado: cada pieza muestra el código del paso que la produce"></svg>
+              <p class="cad-hint">Pasá el mouse o tocá una pieza para inspeccionarla. Coordenadas en mm, origen en el centro del plato.</p>
+            </div>
+            <div class="cad-side">
+              <section class="card">
+                <h3 class="card-title">Capas</h3>
+                <ul id="plating-layers" class="layer-list"></ul>
+              </section>
+              <section class="card inspector" aria-live="polite">
+                <h3 class="card-title">Inspector</h3>
+                <div id="inspector-empty" class="muted">Seleccioná una capa o una pieza del plato.</div>
+                <div id="inspector-body" hidden>
+                  <p class="inspector-title"><span id="insp-code" class="code-chip"></span> <strong id="insp-label"></strong></p>
+                  <dl class="spec-grid">
+                    <div><dt>X</dt><dd id="insp-x"></dd></div>
+                    <div><dt>Y</dt><dd id="insp-y"></dd></div>
+                    <div><dt>Z · capa</dt><dd id="insp-z"></dd></div>
+                    <div><dt>Herramienta</dt><dd id="insp-tool"></dd></div>
+                    <div><dt>Gramaje</dt><dd id="insp-weight"></dd></div>
+                    <div><dt>Radio de tolerancia</dt><dd id="insp-radius"></dd></div>
+                    <div><dt>Forma</dt><dd id="insp-shape"></dd></div>
+                    <div><dt>Rotación</dt><dd id="insp-rotation"></dd></div>
+                  </dl>
+                </div>
+              </section>
             </div>
           </div>
         </div>
 
-        <div class="view" data-view="schedule" hidden>
-          <form id="schedule-form" class="inline-form">
-            <label for="target-time">Despacho</label>
-            <input type="datetime-local" id="target-time" required step="60">
-            <button type="submit">Planificar</button>
-          </form>
-          <p id="schedule-summary" class="muted"></p>
-          <svg id="gantt-svg" class="gantt-svg" role="img" aria-label="Diagrama de Gantt del plan"></svg>
-          <ul id="violations" class="violations"></ul>
+        <!-- Plan ALAP -->
+        <div class="view" id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" data-view="schedule" hidden>
+          <div class="scenario-bar">
+            <div class="scenario-group" role="group" aria-label="Escenarios de despacho">
+              <button type="button" class="chip-btn" data-minutes="45">+45 min <small>Ajustado</small></button>
+              <button type="button" class="chip-btn" data-minutes="50">+50 min <small>Demo</small></button>
+              <button type="button" class="chip-btn" data-minutes="60">+60 min <small>Estándar</small></button>
+              <button type="button" class="chip-btn" data-minutes="90">+90 min <small>Holgado</small></button>
+              <button type="button" class="chip-btn chip-danger" data-minutes="15">+15 min <small>Forzar alerta</small></button>
+            </div>
+            <form id="schedule-form" class="custom-time">
+              <label for="target-time">Despacho</label>
+              <input type="datetime-local" id="target-time" required step="60">
+              <button type="submit" class="btn btn-secondary">Calcular</button>
+            </form>
+          </div>
+
+          <div id="schedule-alert" class="alert" role="status" hidden>
+            <div>
+              <strong id="schedule-alert-title"></strong>
+              <p id="schedule-alert-detail"></p>
+              <ul id="violations" class="violations"></ul>
+            </div>
+            <button type="button" id="use-earliest" class="btn btn-primary btn-sm" hidden>Usar horario viable</button>
+          </div>
+
+          <dl id="schedule-kpis" class="kpis" hidden>
+            <div class="kpi"><dt>Arranque</dt><dd id="sk-start"></dd></div>
+            <div class="kpi kpi-accent"><dt>Despacho</dt><dd id="sk-serve"></dd></div>
+            <div class="kpi"><dt>Duración total</dt><dd id="sk-makespan"></dd></div>
+            <div class="kpi"><dt>Ruta crítica</dt><dd id="sk-path" class="kpi-path"></dd></div>
+            <div class="kpi"><dt>Estado</dt><dd id="sk-feasible"></dd></div>
+          </dl>
+
+          <section id="gantt-card" class="card gantt-card" hidden>
+            <div class="gantt-head">
+              <h3 class="card-title">Diagrama de Gantt · plan inverso</h3>
+              <ul class="gantt-legend" aria-label="Referencias">
+                <li><span class="legend-swatch sw-critical" aria-hidden="true"></span>Ruta crítica</li>
+                <li><span class="legend-swatch sw-slack" aria-hidden="true"></span>Holgura</li>
+                <li><span class="legend-swatch sw-serve" aria-hidden="true"></span>Despacho</li>
+              </ul>
+            </div>
+            <div class="gantt-scroll">
+              <svg id="gantt-svg" class="gantt-svg" role="img" aria-label="Diagrama de Gantt del plan"></svg>
+            </div>
+          </section>
+          <div id="schedule-loading" class="empty-state" hidden>Calculando plan…</div>
         </div>
 
-        <div class="view" data-view="pass" hidden>
-          <div class="inline-form">
-            <button type="button" id="create-session">Crear sesión</button>
-            <button type="button" id="start-session" disabled>Iniciar</button>
-            <label for="station">Estación</label>
-            <select id="station">
-              <option value="Hot">Hot</option>
-              <option value="Cold">Cold</option>
-              <option value="Sauce">Sauce</option>
-              <option value="Pastry">Pastry</option>
-              <option value="Pass" selected>Pass</option>
-            </select>
-            <button type="button" id="join-session" disabled>Conectar</button>
-            <span id="session-status" class="muted" aria-live="polite"></span>
-          </div>
-          <p class="muted">El despacho de la sesión es el horario elegido en «Plan ALAP».</p>
-          <div class="pass">
-            <table class="grid">
-              <thead>
-                <tr><th>Código</th><th>Paso</th><th>Estación</th><th>Inicio planificado</th><th>Estado</th><th>Acciones</th></tr>
-              </thead>
-              <tbody id="session-steps"></tbody>
-            </table>
-            <section>
-              <div class="panel-head">
-                <h3>Eventos</h3>
-                <button type="button" id="clear-log" class="link">Limpiar</button>
+        <!-- Modo Pase -->
+        <div class="view" id="view-pass" role="tabpanel" aria-labelledby="tab-pass" data-view="pass" hidden>
+          <section id="pass-setup" class="setup card">
+            <p class="eyebrow">Modo Pase</p>
+            <h3 class="setup-title">Abrí el servicio en un paso</h3>
+            <ol class="setup-steps">
+              <li>
+                <span class="setup-k">1</span>
+                <div>
+                  <strong>Horario de despacho</strong>
+                  <p><span id="setup-target" class="mono-strong"></span> <span id="setup-target-rel" class="muted"></span></p>
+                  <div class="btn-row">
+                    <button type="button" id="setup-plus50" class="btn btn-ghost btn-sm">Reprogramar a +50 min</button>
+                    <button type="button" id="setup-goto-plan" class="btn btn-ghost btn-sm">Ajustar en Plan ALAP</button>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <span class="setup-k">2</span>
+                <div>
+                  <strong>Tu estación</strong>
+                  <div id="setup-stations" class="station-switch" role="group" aria-label="Estación"></div>
+                </div>
+              </li>
+              <li>
+                <span class="setup-k">3</span>
+                <div>
+                  <strong>Crear, conectar e iniciar</strong>
+                  <p class="muted">Se congela el plan, se abre el canal en vivo y arranca el servicio.</p>
+                  <button type="button" id="open-service" class="btn btn-primary btn-xl">Abrir sesión de servicio</button>
+                  <span id="open-progress" class="muted" aria-live="polite"></span>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <section id="pass-board" class="pass" hidden>
+            <div class="pass-head">
+              <div class="countdown-box">
+                <span class="countdown-label">Despacho <span id="pass-serve-time"></span></span>
+                <span id="countdown" class="countdown">T-00:00</span>
               </div>
-              <ol id="event-log" class="event-log" aria-live="polite"></ol>
-            </section>
-          </div>
+              <div class="pass-meta">
+                <div class="pass-meta-row">
+                  <span id="session-status" class="status-chip"></span>
+                  <span id="pass-live" class="live-pill live-pill-light" data-state="offline">
+                    <span class="live-dot" aria-hidden="true"></span><span id="pass-live-text">Sin conexión</span>
+                  </span>
+                </div>
+                <div class="progress-row">
+                  <progress id="pass-progress" max="1" value="0"></progress>
+                  <span id="pass-progress-text" class="muted"></span>
+                </div>
+                <p id="pass-next" class="pass-next"></p>
+              </div>
+              <div class="pass-actions">
+                <div id="pass-stations" class="station-switch" role="group" aria-label="Cambiar de estación"></div>
+                <div class="btn-row">
+                  <button type="button" id="start-session" class="btn btn-primary" hidden>Iniciar servicio</button>
+                  <button type="button" id="cancel-session" class="btn btn-ghost">Cancelar sesión</button>
+                  <button type="button" id="new-session" class="btn btn-secondary" hidden>Nueva sesión</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="live-toast" class="live-toast" role="status" aria-live="polite" hidden></div>
+
+            <div class="pass-grid">
+              <ol id="pass-steps" class="pass-steps" aria-label="Pasos del servicio"></ol>
+              <section id="event-panel" class="card event-panel">
+                <div class="card-head">
+                  <h3 class="card-title">Eventos en vivo</h3>
+                  <button type="button" id="clear-log" class="btn btn-ghost btn-sm">Limpiar</button>
+                </div>
+                <ol id="event-log" class="event-log" aria-live="polite"></ol>
+                <p id="event-empty" class="muted">Los eventos de SignalR aparecen acá en tiempo real.</p>
+              </section>
+            </div>
+          </section>
         </div>
       </section>
     </section>
